@@ -463,9 +463,9 @@ class SimpleWebInterface:
             raise ValueError("Invalid base URL: needs at least host and scheme.")
         if not url.port:
             url.port = "443" if url.scheme == "https" else "80"
-        assert self._url.host is not None
+        assert url.host is not None
         self._headers: list[tuple[str, str]] = [
-            ("Host", self._url.host),
+            ("Host", url.host),
             ("User-Agent", h11.PRODUCT_ID),
             ("Connection", "keep-alive"),
         ]
