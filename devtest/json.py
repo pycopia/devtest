@@ -104,6 +104,16 @@ def from_file(filename):
     return o
 
 
+def write_file(obj, filename):
+    """Write a JSON serialized object to a file.
+
+    Args:
+        obj: Any serializable object.
+        filename: path to a file that will be overwritten.
+    """
+    with open(filename, "w", encoding="utf8") as fo:
+        dump(obj, fo)
+
 # Compatibility functions.
 
 
