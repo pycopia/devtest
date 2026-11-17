@@ -1074,7 +1074,8 @@ class TestResults(BaseModel):
         cte = tr_root.union_all(rterm)
         # Main query
         q = cls._get_modelselect(tr_root)
-        q = q.from_(cte).with_cte(cte).where(cte.c.valid == True).order_by(cte.c.starttime)
+        q = q.from_(cte).with_cte(cte).where(cte.c.valid == True).order_by(
+            cte.c.starttime)  # noqa: ignore[E712]
         return q.execute()
 
 
