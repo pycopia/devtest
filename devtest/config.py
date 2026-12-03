@@ -31,8 +31,8 @@ Windows:
     `~\\AppData\\Roaming\\devtest\\`
 """
 
-from copy import deepcopy
 from collections import ChainMap
+from copy import deepcopy
 from typing import Optional
 
 from devtest.third_party import confuse
@@ -54,7 +54,7 @@ class Config(ChainMap):
         try:
             return self.__getitem__(name)
         except KeyError:
-            raise AttributeError("Config: No attribute or key {!r}".format(name)) from None
+            raise AttributeError(f"Config: No attribute or key {name!r}") from None
 
     def __setattr__(self, name, val):
         self.__setitem__(name, val)
@@ -90,7 +90,7 @@ class ConfigDict(dict):
         dict.__init__(self, *args, **kwargs)
 
     def __repr__(self):
-        return "{}({})".format(self.__class__.__name__, dict.__repr__(self))
+        return f"{self.__class__.__name__}({dict.__repr__(self)})"
 
     def __str__(self):
         getitem = dict.__getitem__
@@ -130,7 +130,7 @@ class ConfigDict(dict):
         try:
             return self.__getitem__(name)
         except KeyError:
-            raise AttributeError("AttrDict: No attribute or key {!r}".format(name)) from None
+            raise AttributeError(f"ConfigDict: No attribute or key {name!r}") from None
 
     def copy(self):
         return self.__class__(self)
@@ -139,7 +139,7 @@ class ConfigDict(dict):
 
     # Deep copies get regular dictionaries, not new AttrDict
     def __deepcopy__(self, memo):
-        new = dict()
+        new = {}
         for key, value in self.items():
             new[key] = deepcopy(value, memo)
         return new

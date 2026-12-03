@@ -725,12 +725,14 @@ class SimpleWebInterface:
 
 
 def decode_content(content_type: bytes, data: bytes) -> Any:
-    value, params = _parse_header_with_params(content_type)
-    if b"json" in value:
+    content_value, params = _parse_header_with_params(content_type)
+    if b"json" in content_value:
         return json.decode_bytes(data)
-    elif b"text/html" in value:
+    elif b"text/html" in content_value:
         charset = params.get(b"charset", b"utf-8")
         return data.decode(charset.decode("ascii"))
+    elif b"application/octet-stream" in content_value:
+        return data
     else:
         raise HttpProtocolError(f"Unhandled receive content-type: {content_type!r}.")
 
