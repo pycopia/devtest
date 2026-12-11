@@ -63,6 +63,9 @@ setup(
     packages=find_packages('.', exclude=('tests', 'tests.*', '*.tests', '*.tests.*')),
     package_data={"devtest": ["*.yaml"]},
     scripts=SCRIPTS,
+    entry_points={
+        "kroki": "devtest.tools.kroki:entry_point",
+    },
     test_suite="tests",
     tests_require=['pytest'],
     ext_modules=EXTENSIONS,

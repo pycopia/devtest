@@ -47,7 +47,7 @@ class HttpResponseError(HttpProtocolError):
         return self.args[1]
 
     @property
-    def body(self) -> Any:
+    def body(self) -> bytes | None:
         """Body of response indicating an error, if known."""
         try:
             return self._body
@@ -55,8 +55,27 @@ class HttpResponseError(HttpProtocolError):
             return None
 
     @body.setter
-    def body(self, body: Any):
+    def body(self, body: bytes):
         self._body = body
+
+    @property
+    def headers(self) -> Any:
+        """Headers of response indicating an error, if known."""
+        try:
+            return self._headers
+        except AttributeError:
+            return None
+
+    @headers.setter
+    def headers(self, headers: list[tuple]):
+        self._headers = headers
+
+    def get_header(self, name: bytes) -> bytes | None:
+        if hasattr(self, "_headers"):
+            for hname, hval in self._headers:
+                if name == hname:
+                    return hval
+        return None
 
 
 class HTTPResponse:
@@ -83,11 +102,12 @@ class HTTPResponse:
         # ty: ignore[unresolved-attribute]
         if self._status.is_client_error or self._status.is_server_error:
             error = HttpResponseError(self._status.value, self._status.description)
+            error.headers = self._headers[:]
             error.body = self.body
             raise error
 
     def find_header(self, name: str):
-        bname = name.encode("ascii")
+        bname = name.lower().encode("ascii")
         for hname, hval in self._headers:
             if bname == hname:
                 yield hval.decode("ascii")
@@ -672,8 +692,12 @@ class SimpleWebInterface:
         """Perform a DELETE request with path and optional query parameters."""
         return self._request("DELETE", path, params=params)
 
-    def download(self, path: str, filestream: BinaryIO, params: dict | None = None):
-        """Perform a GET and write body to filestream, with optional query parameters.
+    def download(self,
+                 path: str,
+                 filestream: BinaryIO,
+                 data: Any = None,
+                 params: dict | None = None):
+        """Perform a GET or POST and write body to filestream, with optional query parameters.
 
         Also computes the SHA256 checksum of downloaded content for comparison to externally
         provided checksum.
@@ -681,6 +705,7 @@ class SimpleWebInterface:
         Args:
             path: URL path component
             filestream: Binary writeable object.
+            data: data to send as a POST method.
             params: optional query parameters.
 
         Returns:
@@ -689,7 +714,8 @@ class SimpleWebInterface:
         self._connect()
         headers = []
         hasher = hashlib.sha256()
-        req_event = h11.Request(method="GET",
+        method = "POST" if data else "GET"
+        req_event = h11.Request(method=method,
                                 target=encode_target(path=path, params=params),
                                 headers=self._headers)
         assert self._conn is not None
@@ -734,7 +760,7 @@ def decode_content(content_type: bytes, data: bytes) -> Any:
     elif b"application/octet-stream" in content_value:
         return data
     else:
-        raise HttpProtocolError(f"Unhandled receive content-type: {content_type!r}.")
+        return data  # TODO(keith) add decode callbacks.
 
 
 def encode_content(content_type: str, data: Any) -> bytes:
@@ -744,6 +770,10 @@ def encode_content(content_type: str, data: Any) -> bytes:
         return json.encode_bytes(data)
     if "application/x-www-form-urlencoded" in content_type:
         return parse.urlencode(data).encode("utf-8")
+    if "text/plain" in content_type:
+        _, params = _parse_header_with_params(content_type.encode("ascii"))
+        charset = params.get(b"charset", b"utf-8")
+        return data.encode(charset.decode("ascii"))
     else:
         raise HttpProtocolError(f"Unhandled encode content-type: {content_type}.")
 
