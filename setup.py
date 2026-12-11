@@ -10,13 +10,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import sys
-from glob import glob
 import subprocess
-from setuptools import setup, find_packages
+import sys
 from distutils.extension import Extension
+from glob import glob
 
 from Cython.Distutils import build_ext
+from setuptools import find_packages, setup
 
 NAME = "devtest"
 
@@ -64,7 +64,9 @@ setup(
     package_data={"devtest": ["*.yaml"]},
     scripts=SCRIPTS,
     entry_points={
-        "kroki": "devtest.tools.kroki:entry_point",
+        "console_scripts": [
+            "kroki = devtest.tools.kroki:entry_point",
+        ],
     },
     test_suite="tests",
     tests_require=['pytest'],
