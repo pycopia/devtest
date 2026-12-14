@@ -23,13 +23,9 @@ extras.register_default_json(globally=True, loads=json.loads)
 extras.register_default_jsonb(globally=True, loads=json.loads)
 del extras, json
 
-from peewee import Field  # noqa: E402,F401
-from playhouse.postgres_ext import (  # noqa: E402,F401
-    BinaryJSONField, TSVectorField,  # noqa: F401
-    DateTimeTZField,  # noqa: F401
-    ArrayField)
-
-from devtest.core import types  # noqa: E402
+from peewee import Field
+from playhouse.postgres_ext import (BinaryJSONField, TSVectorField, DateTimeTZField, ArrayField)
+from devtest.core import types
 
 JSONField = BinaryJSONField
 
@@ -145,6 +141,3 @@ class IntervalField(Field):
 
     def python_value(self, value):
         return None if value is None else timedelta(seconds=value)
-
-
-# vim:ts=4:sw=4:softtabstop=4:smarttab:expandtab:fileencoding=utf-8

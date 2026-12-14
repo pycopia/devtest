@@ -21,6 +21,8 @@ from urllib import parse
 
 import pytest
 
+from tests import _webserver
+
 
 class DB:
     """Fixture that manages a local, temporary postgres server for unit testing."""
@@ -62,4 +64,10 @@ def db(request):
     return db
 
 
-# vim:ts=4:sw=4:softtabstop=4:smarttab:expandtab:fileencoding=utf-8
+@pytest.fixture(scope="module")
+def webserver(request):
+    srv = _webserver.SimpleWebServer("localhost", 8888)
+    srv.start()
+    time.sleep(1)
+    yield srv
+    srv.stop()

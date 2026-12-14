@@ -9,7 +9,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-
 """Create a report file for the Allure package.
 
 For Allure, a "test" is a top level object, or a "run" to devtest.  The "steps" are the test cases.
@@ -117,11 +116,11 @@ class AllureReport(BaseReport):
         for argi, arg in enumerate(argv):
             if "=" in arg:
                 name, _, value = arg.partition("=")
-                params.append(model2.Parameter(name=name, value=value, excluded=False,
-                                               mode="default"))
+                params.append(
+                    model2.Parameter(name=name, value=value, excluded=False, mode="default"))
             else:
-                params.append(model2.Parameter(name=f"arg{argi}", value=arg, excluded=False,
-                                               mode="default"))
+                params.append(
+                    model2.Parameter(name=f"arg{argi}", value=arg, excluded=False, mode="default"))
         with self.lifecycle.update_test_case() as test_result:
             test_result.parameters = params
 
@@ -157,12 +156,16 @@ class AllureReport(BaseReport):
         pass
 
     def on_test_diagnostic(self, testcase, message=None):
-        self.lifecycle.attach_data(utils.uuid4(), message, name="diagnostic",
+        self.lifecycle.attach_data(utils.uuid4(),
+                                   message,
+                                   name="diagnostic",
                                    attachment_type=allure_types.AttachmentType.TEXT)
 
     def on_test_data(self, testcase, data=None):
         message = json.dumps(data)
-        self.lifecycle.attach_data(utils.uuid4(), message, name="data",
+        self.lifecycle.attach_data(utils.uuid4(),
+                                   message,
+                                   name="data",
                                    attachment_type=allure_types.AttachmentType.JSON)
 
     def on_test_version(self, testcase, version=None):

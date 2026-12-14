@@ -16,6 +16,7 @@ from rfc3986 import builder
 
 from devtest import json
 from devtest.core import exceptions
+from devtest.os import time
 from devtest.io import socket as async_socket
 from devtest.io import ssl as async_ssl
 
@@ -542,6 +543,7 @@ class SimpleWebInterface:
         if msg:
             self._sock.sendall(msg)
 
+    @time.timeout(maxtime=10.0)
     def _next_event(self):
         assert self._conn is not None
         assert self._sock is not None
@@ -812,8 +814,11 @@ def _parse_header_with_params(text: bytes) -> tuple[bytes, dict]:
 
 
 if __name__ == "__main__":
-    c = SimpleWebInterface("https://powerdroid.net", extra_headers=[("Accept", "*/*")])
-    resp = c.get_request("/index.html")
+    import sys
+    urlarg = sys.argv[1] if len(sys.argv) > 1 else "https://powerdroid.net/"
+    url = rfc3986.urlparse(urlarg)
+    c = SimpleWebInterface(url.unsplit(), extra_headers=[("Accept", "*/*")])
+    resp = c.get_request(str(url.path))
     print(resp.status)
     resp.raise_for_status()
     print(resp.headers)

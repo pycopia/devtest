@@ -16,10 +16,13 @@ Timing related functions that also work with the asynchronous core framework.
 import time
 import signal
 from functools import wraps
+from typing import Callable, TypeVar
 
 from devtest.io.reactor import get_kernel, sleep
 
-__all__ = ['delay', 'delay_before', 'delay_after', 'now', 'iotimeout']
+__all__ = ['delay', 'delay_before', 'delay_after', 'iotimeout', 'now', 'timeout']
+
+F = TypeVar("F", bound=Callable)
 
 now = time.time
 
@@ -61,23 +64,48 @@ def delay_after(seconds):
     return _wrapper
 
 
-def iotimeout(function, *args, timeout=5.0):
+def iotimeout(function: F, *args, timeout: float = 5.0, **kwargs):
+    """Wraps a function to provide a timeout.
 
-    def _timeout(sig, st):
+    Normally used for IO operations that may block for too long.
+    """
+
+    def _timeout_cb(sig, st):
         raise TimeoutError("IO operation timed out for {!r}.".format(function.__name__))
 
     signal.siginterrupt(signal.SIGALRM, True)
-    oldhandler = signal.signal(signal.SIGALRM, _timeout)
+    oldhandler = signal.signal(signal.SIGALRM, _timeout_cb)
     signal.setitimer(signal.ITIMER_REAL, timeout, 0)
     try:
-        return function(*args)
+        return function(*args, **kwargs)
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0, 0)
         signal.signal(signal.SIGALRM, oldhandler)
         signal.siginterrupt(signal.SIGALRM, False)
 
 
-# Unit tests
+def timeout(func: F | None = None, *, maxtime: float = 5.0) -> Callable:
+    """Decorator for IO functions that provides a timeout.
+
+    May be used parameterless or with a `maxtime` argument, in seconds.
+    """
+
+    def _wrapper(fn: F) -> F:
+
+        @wraps(fn)
+        def _lambda(*args, **kwargs):
+            kwargs["timeout"] = float(maxtime)
+            return iotimeout(fn, *args, **kwargs)
+
+        return _lambda  # type: ignore[return-value]
+
+    if func is None:
+        return _wrapper
+
+    return _wrapper(func)
+
+
+# Simple unit tests
 if __name__ == "__main__":
     import math
 
@@ -116,11 +144,42 @@ if __name__ == "__main__":
     se = now()
     assert math.isclose(se - st, 4.0, rel_tol=0.01)
 
-    def ioop():
+    def _slow_ioop():
         with open("/dev/random", "rb") as fo:
-            fo.read(65536)
+            while True:
+                fo.read(65536)
+                time.sleep(0.5)
 
+    print("iotimeout function")
     try:
-        iotimeout(ioop, timeout=5.0)
+        iotimeout(_slow_ioop, timeout=2.0)()
     except TimeoutError as to:
         print("got expected timeout:", to)
+
+    print("plain timeout decorator")
+
+    @timeout
+    def do_slow_op():
+        _slow_ioop()
+
+    st = now()
+    try:
+        do_slow_op()
+    except TimeoutError as to:
+        print("got expected timeout:", to)
+    se = now()
+    assert math.isclose(se - st, 5.0, rel_tol=0.01)
+
+    print("timeout as called decorator")
+
+    @timeout(maxtime=10.0)
+    def do_really_slow_op():
+        _slow_ioop()
+
+    st = now()
+    try:
+        do_really_slow_op()
+    except TimeoutError as to:
+        print("got expected timeout:", to)
+    se = now()
+    assert math.isclose(se - st, 10.0, rel_tol=0.01)

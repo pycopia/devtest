@@ -66,6 +66,8 @@ setup(
     entry_points={
         "console_scripts": [
             "kroki = devtest.tools.kroki:entry_point",
+            "pyvenv = devtest.tools.pyvenv:entry_point",
+            "pywhich = devtest.tools.pywhich:entry_point",
         ],
     },
     test_suite="tests",

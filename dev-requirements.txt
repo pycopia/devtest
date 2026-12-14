@@ -8,6 +8,7 @@ setuptools
 setuptools_scm
 sphinx
 sphinx-autodoc-annotation
+twine
 types-PyYAML
 types-pytz
 types-peewee

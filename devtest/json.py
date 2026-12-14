@@ -114,6 +114,7 @@ def write_file(obj, filename):
     with open(filename, "w", encoding="utf8") as fo:
         dump(obj, fo)
 
+
 # Compatibility functions.
 
 
